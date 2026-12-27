@@ -1,5 +1,6 @@
 // All sound is synthesised here: a music-box score, clockwork engine noise, spring and tin effects.
-let ac, master, musicBus, sfxBus, rev, noiseBuf, on = { music: true, sfx: true };
+let ac, master, musicBus, sfxBus, rev, noiseBuf, vol = { music: .8, sfx: .8 }, mute = false, ducked = false;
+const level = k => mute ? 0 : (k === 'music' ? .95 * (ducked ? .45 : 1) : 1.1) * (vol[k] / .8) ** 1.7; // 80 percent is the designed mix
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 export function init() {
   if (ac) { if (ac.state !== 'running') ac.resume(); return; }
@@ -8,13 +9,18 @@ export function init() {
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const L = ac.sampleRate * 1.1 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { lp += ((Math.random() * 2 - 1) - lp) * (.55 - .4 * i / L); q[i] = lp * Math.exp(-i / L * 5.5); } }
   rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .55; rev.connect(rg); rg.connect(master);
-  musicBus = ac.createGain(); musicBus.gain.value = on.music ? .95 : 0; musicBus.connect(master); const ms = ac.createGain(); ms.gain.value = .3; musicBus.connect(ms); ms.connect(rev);
-  sfxBus = ac.createGain(); sfxBus.gain.value = on.sfx ? 1.1 : 0; sfxBus.connect(master); const ss = ac.createGain(); ss.gain.value = .16; sfxBus.connect(ss); ss.connect(rev);
+  musicBus = ac.createGain(); musicBus.gain.value = level('music'); musicBus.connect(master); const ms = ac.createGain(); ms.gain.value = .3; musicBus.connect(ms); ms.connect(rev);
+  sfxBus = ac.createGain(); sfxBus.gain.value = level('sfx'); sfxBus.connect(master); const ss = ac.createGain(); ss.gain.value = .16; sfxBus.connect(ss); ss.connect(rev);
   engineInit(); schedule();
 }
 export const ready = () => !!ac;
-export function setOn(k, v) { on[k] = v; if (ac) (k === 'music' ? musicBus : sfxBus).gain.setTargetAtTime(v ? (k === 'music' ? .95 : 1.1) : 0, ac.currentTime, .05); }
-export function pause(p) { if (ac) p ? ac.suspend() : ac.resume(); }
+export const playing = () => !!ac && ac.state === 'running';
+const apply = () => { if (ac) { musicBus.gain.setTargetAtTime(level('music'), ac.currentTime, .04); sfxBus.gain.setTargetAtTime(level('sfx'), ac.currentTime, .04); } };
+export function setVol(k, v) { vol[k] = v; apply(); }
+export function setMute(m) { mute = m; apply(); }
+export function duck(d) { ducked = d; apply(); }
+export function sleep(z) { if (ac) z ? ac.suspend() : ac.resume(); }
+export function meter() { if (!ac) return 0; meter.a ||= (() => { const a = ac.createAnalyser(); a.fftSize = 2048; master.connect(a); return a; })(); const d = new Float32Array(2048); meter.a.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, x) => s + x * x, 0) / 2048); }
 // ---------- building blocks
 function tone(bus, t, f, dur, { type = 'sine', g = .2, a = .003, f2, pan = 0 } = {}) {
   if (f > 16000) return;
@@ -95,6 +101,7 @@ export const sfx = {
   final() { const t = T0();[74, 74, 81, 86].forEach((m, i) => { comb(sfxBus, t + i * .11, m + 12, .22); bell(sfxBus, t + i * .11, mtof(m), .06, .8); }); },
   win() { const t = T0();[74, 78, 81, 86, 81, 86, 90, 93].forEach((m, i) => { comb(sfxBus, t + i * .12, m, .24); bell(sfxBus, t + i * .12, mtof(m - 12), .05, 1); }); },
   lose() { const t = T0();[81, 77, 74, 69].forEach((m, i) => comb(sfxBus, t + i * .18, m, .2)); },
+  hello() { const t = T0(); noise(sfxBus, t, .05, { f: 2600, q: 6, g: .4 }); [74, 77, 81, 86].forEach((m, i) => comb(sfxBus, t + .05 + i * .075, m + 12, .2)); bell(sfxBus, t + .36, 1174, .07, 1.8); },
   ui(up = 1) { const t = T0(); noise(sfxBus, t, .02, { f: 3400, q: 4, g: .22 }); tone(sfxBus, t, up ? 740 : 520, .07, { type: 'triangle', g: .1 }); },
   crow(id) { const t = T0(); if (id === 'rooster')[[520, .1], [700, .1], [980, .34]].forEach(([f, d], i) => tone(sfxBus, t + i * .1, f, d, { type: 'sawtooth', g: .05, f2: i === 2 ? 620 : f * 1.1 })); if (id === 'whale') { noise(sfxBus, t, .5, { f: 2600, g: .16, a: .05, q: .8 }); tone(sfxBus, t, 240, .5, { type: 'triangle', g: .12, f2: 330 }); } if (id === 'beetle') { for (let i = 0; i < 10; i++) noise(sfxBus, t + i * .03, .02, { f: 900, g: .18, q: 3 }); } if (id === 'hare')[[900, .07], [1300, .09]].forEach(([f, d], i) => tone(sfxBus, t + i * .08, f, d, { type: 'square', g: .035, f2: f * 1.35 })); },
 };
