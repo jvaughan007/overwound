@@ -12,16 +12,20 @@ const COL = ['#f0b483', '#38b27c', '#4d8fe0', '#e6523a'];
 
 // ------------------------------------------------ stage: upright, landscape, or turned sideways inside an upright frame
 const stage = $('stage'), canFull = !!document.fullscreenEnabled && !/iPhone|iPod/.test(navigator.userAgent); // iPhone only lets video go full screen
- let side = false, SW = 0, SH = 0, SR = null, box = null;
+ let side = false, SW = 0, SH = 0, SR = null, SL = 0, box = null;
 // iPhone can report the old size for a moment after a turn, so watch the real box as well as the window
 const size = () => { const r = $('probe').getBoundingClientRect(); box = [Math.round(r.width), Math.round(r.height)]; }; new ResizeObserver(size).observe($('probe'));
 for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, () => { for (const ms of [0, 60, 250, 600]) setTimeout(() => { size(); scrollTo(0, 0); if (state === 'title') fit(); }, ms); }); window.visualViewport?.addEventListener('resize', size);
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 function layout() {
   if (!box) size(); let [w, h] = box; if (standalone && touch) { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);[w, h] = w > h ? [b, a] : [a, b]; } // launched from an icon: the whole screen is ours
-  if (w > h) side = false; const r = side && touch; if (w === SW && h === SH && r === SR) return false; SW = w; SH = h; SR = r;
-  const W = r ? h : w, H = r ? w : h, st = stage.style, c = document.body.classList; st.width = W + 'px'; st.height = H + 'px'; if (standalone && touch) { for (const e of [document.documentElement, document.body]) e.style.height = h + 'px'; st.setProperty('--sb', `calc(env(safe-area-inset-bottom, 0px) + ${Math.max(0, h - innerHeight)}px)`); } // keep the controls inside the part iPhone reports st.transform = r ? `translateX(${w}px) rotate(90deg)` : ''; stage.classList.toggle('side', r);
+  if (w > h) side = false; const r = side && touch; const lost = standalone && touch ? Math.max(0, h - Math.min(innerHeight, box[1], visualViewport?.height || h)) : 0;
+  if (w === SW && h === SH && r === SR && lost === SL) return false; SL = lost; SW = w; SH = h; SR = r;
+  const W = r ? h : w, H = r ? w : h, st = stage.style, c = document.body.classList; st.width = W + 'px'; st.height = H + 'px'; st.transform = r ? `translateX(${w}px) rotate(90deg)` : ''; stage.classList.toggle('side', r);
   st.setProperty('--w', W / 100 + 'px'); st.setProperty('--h', H / 100 + 'px'); st.setProperty('--m', Math.min(W, H) / 100 + 'px'); view.Q.w = W; view.Q.h = H;
+  if (standalone && touch) { // From an icon, iPhone lays the page out short by the height of the status bar and draws fixed boxes only that far.
+    // So the page becomes an ordinary one, tall enough to reach the real bottom, and the controls stay above the doubtful strip.
+    document.documentElement.classList.add('app'); document.documentElement.style.setProperty('--full', h + 'px'); st.setProperty('--sb', h > w ? `max(env(safe-area-inset-bottom, 0px), env(safe-area-inset-top, 0px), ${lost}px)` : `max(env(safe-area-inset-bottom, 0px), ${lost}px)`); }
   c.toggle('pt', H > W); c.toggle('ls', W > H && H < 520); c.toggle('can', canFull || touch && h > w); $('pWide').textContent = canFull ? 'Full screen' : r ? 'Turn upright' : 'Turn sideways'; clearTouch(); fit(); return true;
 }
 // Phones can enlarge page text. Undo it where possible, then make the title fit whatever width it really has.

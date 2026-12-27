@@ -55,7 +55,7 @@ function buildWorld(g, maps, nrm, lms) {
     if (mn === 'glass') { o.material = new THREE.MeshStandardMaterial({ color: '#fff3dd', roughness: .04, metalness: 0, transparent: true, opacity: .13, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }); o.renderOrder = 5; }
     else if (mn === 'glow') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true }); o.material.color.setScalar(13); }
     else if (mn === 'sky') { o.material = new THREE.MeshBasicMaterial({ map: maps.sky }); o.material.color.setScalar(2.6); }
-    else { const k = grp === 'decal' ? 'desk' : grp, key = mn + k; o.material = cache[key] ||= staticMat(mn, lms[k], light[k], maps, nrm); if (grp === 'decal') { o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; } }
+    else { const k = grp === 'decal' ? 'desk' : grp, key = mn + k; o.material = cache[key] ||= staticMat(mn, lms[k], light[k], maps, nrm); }
     o.matrixAutoUpdate = false; o.frustumCulled = false; scene.add(o); o.matrix.copy(o.matrixWorld); statics.push(o);
   }
 }
@@ -173,7 +173,8 @@ export function camera(dt, t, s, race) {
     C.zs = C.zs === undefined || Math.abs(C.zs - s.z) > 20 ? s.z : damp(C.zs, s.z, s.air ? 8 : 12, dt); C.zs = clamp(C.zs, s.z - 1.2, s.z + .7); p.copy(V3(s.x - Math.cos(h) * d, s.y - Math.sin(h) * d, C.zs + up)); l.copy(V3(s.x + Math.cos(h) * 4.6 * (1 - intro), s.y + Math.sin(h) * 4.6 * (1 - intro), C.zs + (port ? .9 : 1.15))); C.pos.copy(p); C.look.copy(l);
     fov = (wide ? 52 : 60) + sp * 5 + (s.boost > 0 ? 10 : 0); if (port) fov = 80 + sp * 3 + (s.boost > 0 ? 7 : 0); }
   else if (C.mode === 'finish') { const h = s.h + 2.6 + C.t * .22; p.copy(V3(s.x + Math.cos(h) * 6.5, s.y + Math.sin(h) * 6.5, s.z + 2.2)); l.copy(V3(s.x, s.y, s.z + (port ? -.9 : .8))); if (wide) { const k = 2.6; l.x += Math.sin(h) * k; l.z += Math.cos(h) * k; } C.pos.lerp(p, 1 - Math.exp(-dt * 6)); C.look.lerp(l, 1 - Math.exp(-dt * 9)); fov = port ? 66 : 50; }
-  C.fov = damp(C.fov, fov, 5, dt); C.shake = damp(C.shake, 0, 7, dt); cam.position.copy(C.pos); cam.position.x += rnd(C.shake); cam.position.y += rnd(C.shake); cam.lookAt(C.look); if (C.mode === 'chase' && s) cam.rotateZ(clamp(s.om || 0, -2, 2) * -.012); cam.fov = C.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.L.value.set(-.45, .75, .25).normalize().transformDirection(cam.matrixWorldInverse);
+  C.fov = damp(C.fov, fov, 5, dt); C.shake = damp(C.shake, 0, 7, dt); cam.position.copy(C.pos); cam.position.x += rnd(C.shake); cam.position.y += rnd(C.shake); cam.lookAt(C.look); if (C.mode === 'chase' && s) cam.rotateZ(clamp(s.om || 0, -2, 2) * -.012); cam.fov = C.fov; cam.near = C.mode === 'orbit' ? 3 : .25; // a deeper near plane keeps thin papers and road apart from far away
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.L.value.set(-.45, .75, .25).normalize().transformDirection(cam.matrixWorldInverse);
 }
 export function snapCam(s) { C.h = s.h; C.back = 6; C.zs = s.z; C.t = 0; }
 export const project = (x, y, z) => { const v = V3(x, y, z).project(cam); return [v.x * .5 + .5, -v.y * .5 + .5, v.z]; };

@@ -4,6 +4,8 @@ A 3D racing game about tin wind-up toys on a toymaker's bench at night. Runs in 
 
 ![Overwound](public/icons/share.jpg)
 
+**Play:** https://overwound.vercel.app
+
 Hold **Wind** in a corner and the toy slides while its spring tightens. Let go for a boost. Hold too long and the spring slips.
 
 | | Gas | Steer | Wind | Brake |

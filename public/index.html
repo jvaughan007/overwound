@@ -5,7 +5,7 @@
 <title>Overwound</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="A 3D racing game about tin wind-up toys on a toymaker's bench. Wind your spring in the corners, and let go before it slips.">
-<meta property="og:title" content="Overwound"><meta property="og:description" content="Four tin toys. One toymaker's bench. Play free in your browser."><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Overwound"><meta property="og:description" content="Four tin toys. One toymaker's bench. Play free in your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://overwound.vercel.app"><meta property="og:image" content="https://overwound.vercel.app/icons/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="Overwound">
 <meta name="theme-color" content="#0b1714">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,6 +20,7 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:500 18px/1.35 Barlow,"Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+html.app{position:static;height:auto;min-height:max(var(--full),calc(100% + env(safe-area-inset-top,0px)));overflow:visible;touch-action:none}html.app body{position:static;height:var(--full);overflow:visible}html.app #stage{position:absolute}
 #stage.side{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scr{position:absolute;inset:0;padding:calc(18px + var(--st)) calc(22px + var(--sr)) calc(20px + var(--sb)) calc(22px + var(--sl));display:none;flex-direction:column}
