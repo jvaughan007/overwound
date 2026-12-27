@@ -1,0 +1,5 @@
+import fs from 'fs';import {Track,Race,RACERS} from '../public/js/sim.js';const T=new Track(JSON.parse(fs.readFileSync('public/assets/track.json')));
+const why={};let miss=null;const log=[];let n=0,sw=0;for(let sd=1;sd<40;sd++){const R=new Race(T,RACERS,{level:0,seed:sd});const c=R.cars[0];const th=R.think.bind(R);let i=0,next=600,on=0;
+while(R.time<100){const w=c.wind;c.ai={target:.7,off:0,mood:.5,next:9,hold:9};th(c,1/120);c.ai=null;c.wind=w;c.scale=1;c.gas=true;if(i===next){c.wind=true;on=i}if(on&&i===on+2){n++;const k=c.winding?'instant':c.air?'air':c.slip>0?'slipped':c.spin>0?'spinning':c.finish?'race over':'MISSED';why[k]=(why[k]||0)+1;if(k==='MISSED')miss={i,s:c.loc.s|0,g:c.grace.toFixed(2),z:(c.z-c.loc.z).toFixed(2),slip:c.slip.toFixed(2),t:R.time.toFixed(1)}}if(miss&&(c.winding||!c.wind)){log.push(JSON.stringify(miss)+' took '+(i-miss.i)+' steps wind '+c.winding);miss=null}
+if(on&&i>on+20+((sd*7+on)%110)){c.wind=false;on=0;next=i+15+((sd*13+i)%60)}R.step(1/120);R.ev.length=0;i++}}
+console.log(n,why);console.log(log.slice(0,12).join('\n'))

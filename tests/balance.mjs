@@ -1,0 +1,5 @@
+import fs from 'fs';import {Track,Race,RACERS} from '../public/js/sim.js';const T=new Track(JSON.parse(fs.readFileSync('public/assets/track.json')));
+// stand-in players: beginner never winds, casual lets go early with sloppy steering, good aims for the red
+const kinds={beginner:{t:0,j:.35},casual:{t:.45,j:.25},good:{t:.86,j:.06}};
+for(const k in kinds)for(const lv of[0,1,2]){let pos=[0,0,0,0],tm=0,n=16;for(let s=0;s<n;s++){const R=new Race(T,[RACERS[s%4],...RACERS.filter((_,i)=>i!==s%4)],{level:lv,seed:s+1});const me=R.cars[0];const th=R.think.bind(R);let ph=s;R.think=(c,dt)=>{};
+ const st=R.step.bind(R);for(let i=0;i<120*150&&!me.finish;i++){for(const c of R.cars){if(c===me){me.ai={target:kinds[k].t||2,off:0,mood:.5,next:9,hold:me._h||0};th(me,1/120);me._h=me.ai.hold;me.ai=null;me.scale=1;ph+=1/120;me.steer=Math.max(-1,Math.min(1,me.steer+Math.sin(ph*2.3)*kinds[k].j));if(k==='beginner')me.wind=false}else th(c,1/120)}st(1/120);R.ev.length=0}pos[me.pos-1]++;tm+=me.finish/n}console.log(k,['Gentle','Brisk','Ruthless'][lv],'finishes 1st-4th',pos.join('/'),'avg',tm.toFixed(1))}
