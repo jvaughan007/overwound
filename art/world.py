@@ -431,4 +431,4 @@ if __name__=='__main__':
         if i<0: co.location=(0,-150,105);t=Vector((0,-4,0));cd.lens=26
         else:
             p=TP[i%N];d=TT[i%N];co.location=(p[0]-d[0]*1,p[1]-d[1]*1,p[2]+3.4);q=TP[(i+14)%N];t=Vector((q[0],q[1],q[2]+1.6))
-        co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler();sc.render.filepath=f'/home/claude/ow/out/w{i}.png';bpy.ops.render.render(write_still=True)
+        co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler();sc.render.filepath=f'../out/w{i}.png';bpy.ops.render.render(write_still=True)
